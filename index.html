@@ -94,6 +94,8 @@
   .mono{font-family:var(--font-mono)}
   .cgpa-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
   .cgpa{font-family:var(--font-mono);font-size:38px;font-weight:500;line-height:1.1}
+  .pct-row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:2px}
+  .pct{font-family:var(--font-mono);font-size:20px;font-weight:500;color:var(--accent-strong)}
   .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
   .stat{background:var(--surface-2);border-radius:var(--radius-sm);padding:8px 10px}
   .stat .v{font-family:var(--font-mono);font-size:16px}
@@ -153,6 +155,7 @@
     <div class="card">
       <div class="label">Overall CGPA</div>
       <div class="cgpa-row"><span id="cgpa" class="cgpa">—</span><span id="cgpa-sub" class="label"></span></div>
+      <div class="pct-row"><span id="cgpa-pct" class="pct">—</span><span class="label">indicative equivalent (PGP Handbook)</span></div>
       <div class="stats">
         <div class="stat"><div class="label">Year 1</div><div id="stat-y1" class="v">—</div></div>
         <div class="stat"><div class="label">PGP-II so far</div><div id="stat-pgp2" class="v">—</div></div>
@@ -245,6 +248,29 @@ function overallSummary(y1, t4, t5) {
   return { cgpa: aCr > 0 ? aWs / aCr : null, pgp2: pCr > 0 ? pWs / pCr : null };
 }
 
+// Indicative percentage equivalent of a CGPA, from the IIM Indore PGP
+// Handbook 2025-26, Appendix 4. The handbook gives no rule below 1.0.
+function cgpaToPercent(cgpa) {
+  if (cgpa === null || cgpa === undefined || !isFinite(cgpa) || cgpa < 1.0) return null;
+  var pct;
+  if (cgpa >= 3.5) pct = 91 + (cgpa - 3.5) * 10.8434;
+  else if (cgpa >= 2.3) pct = 60 + (cgpa - 2.3) * 25.8334;
+  else if (cgpa >= 2.0) pct = 50 + (cgpa - 2.0) * 33.3334;
+  else pct = 20 + (cgpa - 1.0) * 30;
+  return Math.min(pct, 100);
+}
+
+function fmtPct(x) {
+  return x === null || x === undefined ? '—' : fmt2(x) + '%';
+}
+
+// The percentage is worked out from the CGPA exactly as displayed, so a
+// student applying the handbook formula to the number on screen gets the same.
+function displayPercent(cgpa) {
+  if (cgpa === null || cgpa === undefined || !isFinite(cgpa)) return '—';
+  return fmtPct(cgpaToPercent(Number(fmt2(cgpa))));
+}
+
 function fmt2(x) {
   if (x === null || x === undefined || !isFinite(x)) return '—';
   return (Math.round((x + 1e-9) * 100) / 100).toFixed(2);
@@ -314,6 +340,7 @@ function renderSummary() {
   const o = overallSummary(y1, t4, t5);
 
   $('cgpa').textContent = fmt2(o.cgpa);
+  $('cgpa-pct').textContent = displayPercent(o.cgpa);
   $('cgpa-sub').textContent = y1.source === 'missing' ? 'Terms 4 and 5 only' : 'Year 1 + Terms 4 and 5';
   $('stat-y1').textContent = fmt2(y1.avg);
   $('stat-pgp2').textContent = fmt2(o.pgp2);

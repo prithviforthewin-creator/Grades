@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PGPilot · Grades</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script>
+  // Follow whatever theme the student picked in PGPilot (read-only).
+  try { const t = localStorage.getItem('t4_theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  /* ==TOKENS_START== */
+  /* Copied verbatim from PGPilot index.html so this screen can move into PGPilot unchanged. */
+  :root{
+    --bg:#0d0f14;
+    --surface:#161a21;
+    --surface-2:#1f2530;
+    --surface-3:#272e3b;
+    --border:#2b323f;
+    --border-strong:#3a4254;
+
+    --ink:#eef0eb;
+    --ink-muted:#8b93a3;
+    --ink-faint:#5b6273;
+
+    --accent:#4f8a6f;          /* campus green */
+    --accent-strong:#6aa886;
+    --accent-wash:#16291f;
+    --accent-on:#0d0f14;
+
+    --quiz:#c4822d;
+    --quiz-on:#1a1408;
+    --quiz-wash:#2e2210;
+    --exam:#c1543f;
+    --exam-on:#fff8f6;
+    --exam-wash:#2c1714;
+    --free:#4f8a6f;
+    --free-wash:#16291f;
+
+    --radius-sm:6px;
+    --radius:10px;
+    --radius-lg:16px;
+
+    --shadow-card:0 1px 2px rgba(0,0,0,.4);
+    --shadow-pop:0 8px 28px rgba(0,0,0,.45);
+
+    --font-display:'Source Serif 4',serif;
+    --font-body:'Inter',sans-serif;
+    --font-mono:'IBM Plex Mono',monospace;
+  }
+
+  [data-theme="light"]{
+    --bg:#f6f3ec;
+    --surface:#ffffff;
+    --surface-2:#efece2;
+    --surface-3:#e6e2d6;
+    --border:#dcd7c8;
+    --border-strong:#c9c3b0;
+
+    --ink:#22241f;
+    --ink-muted:#6b6a5e;
+    --ink-faint:#9b9886;
+
+    --accent:#2f6e4f;
+    --accent-strong:#1f5238;
+    --accent-wash:#e1ecdf;
+    --accent-on:#ffffff;
+
+    --quiz:#a4621c;
+    --quiz-on:#1a1408;
+    --quiz-wash:#f3e3cb;
+    --exam:#a23f2c;
+    --exam-on:#fff8f6;
+    --exam-wash:#f4ded8;
+    --free:#2f6e4f;
+    --free-wash:#e1ecdf;
+
+    --shadow-card:0 1px 2px rgba(40,35,20,.08);
+    --shadow-pop:0 14px 32px rgba(40,35,20,.14);
+  }
+  /* ==TOKENS_END== */
+
+  body{font-family:var(--font-body);background:var(--bg);color:var(--ink);min-height:100vh;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:560px;margin:0 auto;padding:16px 14px 48px}
+  .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:4px 2px 6px}
+  .title{font-family:var(--font-display);font-size:22px;font-weight:500}
+  .who{font-size:12px;color:var(--ink-muted);text-align:right}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-top:12px;box-shadow:var(--shadow-card)}
+  .label{font-size:12px;color:var(--ink-muted)}
+  .mono{font-family:var(--font-mono)}
+  .cgpa-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .cgpa{font-family:var(--font-mono);font-size:38px;font-weight:500;line-height:1.1}
+  .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+  .stat{background:var(--surface-2);border-radius:var(--radius-sm);padding:8px 10px}
+  .stat .v{font-family:var(--font-mono);font-size:16px}
+  .pending{margin-top:10px;font-size:13px;color:var(--quiz)}
+  .note{margin-top:10px;font-size:12px;color:var(--ink-faint);line-height:1.45}
+  details.card{padding:0}
+  details.card>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px}
+  details.card>summary::-webkit-details-marker{display:none}
+  details.card>summary::after{content:"▾";color:var(--ink-faint);margin-left:6px;transition:transform .15s}
+  details.card[open]>summary::after{transform:rotate(180deg)}
+  .sum-title{font-size:15px;font-weight:500}
+  .sum-meta{font-size:12px;color:var(--ink-muted);margin-left:auto;text-align:right}
+  .list{padding:0 14px 8px}
+  .row{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--border)}
+  .row .info{flex:1;min-width:0}
+  .row .code{font-size:13px;font-weight:500}
+  .row .name{font-size:12px;color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row.off{opacity:.55}
+  .row .tag{font-size:11px;color:var(--ink-faint);text-align:right}
+  .gi{width:70px;height:34px;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:var(--radius-sm);color:var(--ink);font-family:var(--font-mono);font-size:14px;padding:0 8px}
+  .gi:focus{outline:none;border-color:var(--accent)}
+  .gi.bad{border-color:var(--exam)}
+  .no{height:34px;font-size:12px;padding:0 9px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:transparent;color:var(--ink-muted);font-family:var(--font-body);cursor:pointer;white-space:nowrap}
+  .no.on{background:var(--accent-wash);border-color:var(--accent);color:var(--accent-strong)}
+  .status{font-size:11px;min-width:14px;color:var(--accent-strong)}
+  .status.err{color:var(--exam)}
+  .hint{font-size:12px;color:var(--exam);padding:0 0 8px}
+  .y1-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 0 10px}
+  .y1-grid label{display:block;font-size:12px;color:var(--ink-muted);margin-bottom:4px}
+  .y1-grid .gi{width:100%}
+  .y1-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--border);font-size:13px}
+  .y1-row .gp{font-family:var(--font-mono);color:var(--ink-muted);white-space:nowrap}
+  .gate{text-align:center;padding:48px 18px}
+  .gate h2{font-family:var(--font-display);font-weight:500;font-size:20px;margin-bottom:8px}
+  .gate p{color:var(--ink-muted);font-size:14px;margin-bottom:18px}
+  .btn{display:inline-block;height:40px;line-height:40px;padding:0 18px;border-radius:var(--radius);background:var(--accent);color:var(--accent-on);text-decoration:none;font-weight:500;border:none;font-size:14px;font-family:var(--font-body);cursor:pointer}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="title">Grades</div>
+    <div class="who"><div id="who-name"></div><div id="who-roll" class="mono"></div></div>
+  </div>
+
+  <div id="loading" class="gate"><p>Loading your grades…</p></div>
+
+  <div id="gate" class="gate hidden">
+    <h2 id="gate-title"></h2>
+    <p id="gate-msg"></p>
+    <a id="gate-btn" class="btn hidden" href="https://prithviforthewin-creator.github.io/Term-4-timetable/">Open PGPilot</a>
+    <button id="gate-retry" class="btn hidden" type="button">Try again</button>
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="card">
+      <div class="label">Overall CGPA</div>
+      <div class="cgpa-row"><span id="cgpa" class="cgpa">—</span><span id="cgpa-sub" class="label"></span></div>
+      <div class="stats">
+        <div class="stat"><div class="label">Year 1</div><div id="stat-y1" class="v">—</div></div>
+        <div class="stat"><div class="label">PGP-II so far</div><div id="stat-pgp2" class="v">—</div></div>
+        <div class="stat"><div class="label">Term 4</div><div id="stat-t4" class="v">—</div></div>
+        <div class="stat"><div class="label">Term 5</div><div id="stat-t5" class="v">—</div></div>
+      </div>
+      <div id="pending" class="pending hidden"></div>
+      <p class="note">Workshop courses (graded Excellent/Good/Satisfactory/Poor) are left out of every average, the same way the official transcript does it. Courses marked Not out are left out until you enter their grade.</p>
+    </div>
+
+    <details id="t5-card" class="card" open>
+      <summary><span class="sum-title">Term 5</span><span id="t5-meta" class="sum-meta"></span></summary>
+      <div id="t5-list" class="list"></div>
+    </details>
+
+    <details id="t4-card" class="card">
+      <summary><span class="sum-title">Term 4</span><span id="t4-meta" class="sum-meta"></span></summary>
+      <div id="t4-list" class="list"></div>
+    </details>
+
+    <details id="y1-card" class="card">
+      <summary><span class="sum-title">Year 1</span><span id="y1-meta" class="sum-meta"></span></summary>
+      <div class="list">
+        <div id="y1-manual" class="hidden">
+          <p class="note" style="margin:0 0 8px">You're not in the Year 1 transcript. Enter your Year 1 average and credits from your own transcript.</p>
+          <div class="y1-grid">
+            <div><label for="y1-avg">Year 1 average</label><input id="y1-avg" class="gi" inputmode="decimal" autocomplete="off" placeholder="3.11"></div>
+            <div><label for="y1-cr">Year 1 credits (leave out workshop courses)</label><input id="y1-cr" class="gi" inputmode="decimal" autocomplete="off" placeholder="85"></div>
+          </div>
+          <div class="row" style="border-top:none;padding-top:0"><span id="y1-hint" class="hint" style="flex:1;padding:0"></span><span id="y1-status" class="status"></span></div>
+        </div>
+        <div id="y1-transcript"></div>
+      </div>
+    </details>
+  </div>
+</div>
+
+<script>
+// ==GRADES_MATH_START==
+// Pure maths: no DOM, no network. Extracted and unit-tested in Node
+// (web/test/math.test.js) exactly as it ships.
+var GRADE_MAX = 4.33;
+
+function checkGrade(raw) {
+  var s = String(raw == null ? '' : raw).trim();
+  if (s === '' || s.toLowerCase() === 'notout') return { ok: true, value: 'notout' };
+  if (s.indexOf(',') !== -1) return { ok: false, error: 'use_decimal_point' };
+  if (!/^\d(\.\d{1,3})?$/.test(s)) return { ok: false, error: 'invalid_grade' };
+  var x = Number(s);
+  if (x < 0 || x > GRADE_MAX) return { ok: false, error: 'invalid_grade' };
+  return { ok: true, value: x };
+}
+
+// One term: only graded courses with known credits and a number entered count.
+function termSummary(courses, entries, termKey) {
+  var out = { avg: null, gradedCredits: 0, weightedSum: 0, pendingCredits: 0 };
+  if (!courses) return out;
+  courses.forEach(function (c) {
+    if (c.workshop || c.credits === null || c.credits === undefined) return;
+    var e = entries[termKey + '|' + c.base];
+    if (e && typeof e.v === 'number') {
+      out.gradedCredits += c.credits;
+      out.weightedSum += c.credits * e.v;
+    } else {
+      out.pendingCredits += c.credits;
+    }
+  });
+  if (out.gradedCredits > 0) out.avg = out.weightedSum / out.gradedCredits;
+  return out;
+}
+
+// Year 1: the transcript row when there is one, else what the student typed.
+function year1Summary(year1, entries) {
+  if (year1 && year1.found) {
+    return { avg: year1.printedAverage, gradedCredits: year1.gradedCredits, weightedSum: year1.weightedSum, source: 'transcript' };
+  }
+  var m = entries.Y1MANUAL && entries.Y1MANUAL.v;
+  if (m && m.credits > 0) {
+    return { avg: m.avg, gradedCredits: m.credits, weightedSum: m.avg * m.credits, source: 'manual' };
+  }
+  return { avg: null, gradedCredits: 0, weightedSum: 0, source: 'missing' };
+}
+
+// Pools credit-weighted sums: never an average of averages.
+function overallSummary(y1, t4, t5) {
+  var pCr = t4.gradedCredits + t5.gradedCredits;
+  var pWs = t4.weightedSum + t5.weightedSum;
+  var aCr = pCr + y1.gradedCredits;
+  var aWs = pWs + y1.weightedSum;
+  return { cgpa: aCr > 0 ? aWs / aCr : null, pgp2: pCr > 0 ? pWs / pCr : null };
+}
+
+function fmt2(x) {
+  if (x === null || x === undefined || !isFinite(x)) return '—';
+  return (Math.round((x + 1e-9) * 100) / 100).toFixed(2);
+}
+// ==GRADES_MATH_END==
+</script>
+
+<script>
+// ─── CONFIG ─────────────────────────────────────────────────────
+const GRADES_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyfGGuBPvQ_H-ZMNjuSC7RerUCF4NCq9_4aIxegj2e3S8KvYJZssCjBF_El5fl2gUHtbA/exec';
+const PGPILOT_URL = 'https://prithviforthewin-creator.github.io/Term-4-timetable/';
+
+// PGPilot's own saved login on this phone. Same origin, so readable here.
+// Read-only: this page never writes or clears PGPilot's keys.
+const LS_LAST_USER = 't4_last_user_email';
+const LS_TOKEN_PREFIX = 't4_token_';
+const CACHE_PREFIX = 'grades_cache_';
+const SAVE_DELAY_MS = 600;
+const RETRY_DELAY_MS = 5000;
+const MAX_RETRIES = 3;
+
+const HINTS = {
+  use_decimal_point: 'Use a decimal point, like 3.45',
+  invalid_grade: 'Enter a grade point from 0 to 4.33, up to 3 decimals',
+  invalid_average: 'Enter your Year 1 average, from 0 to 4.33',
+  invalid_credits: 'Enter credits as a whole number or .5, up to 120',
+};
+
+let EMAIL = null, TOKEN = null, DATA = null;
+const timers = {}, retries = {};
+
+function $(id) { return document.getElementById(id); }
+function show(id, on) { $(id).classList.toggle('hidden', !on); }
+function readLS(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function writeCache() { try { localStorage.setItem(CACHE_PREFIX + EMAIL, JSON.stringify(DATA)); } catch (e) {} }
+function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+
+function gate(kind) {
+  const copy = {
+    login: ['Log in to PGPilot first', 'Grades uses your PGPilot login. Open PGPilot, log in, then come back here.'],
+    unreachable: ["Couldn't reach PGPilot", 'Your login could not be checked just now. Try again.'],
+    roster: ["You're not on the Term 4 or Term 5 rosters", 'Grades lists the courses from the official Course Matrix of each term.'],
+    setup: ['Setup required', 'The grades service address has not been set yet.'],
+  }[kind];
+  $('gate-title').textContent = copy[0];
+  $('gate-msg').textContent = copy[1];
+  show('gate-btn', kind === 'login');
+  show('gate-retry', kind === 'unreachable');
+  show('gate', true); show('app', false); show('loading', false);
+}
+
+async function postAction(payload) {
+  const res = await fetch(GRADES_WEBAPP_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(Object.assign({ email: EMAIL, token: TOKEN }, payload)),
+  });
+  return res.json();
+}
+
+// ─── RENDER ─────────────────────────────────────────────────────
+function renderSummary() {
+  const e = DATA.entries;
+  const y1 = year1Summary(DATA.year1, e);
+  const t4 = termSummary(DATA.t4, e, 'T4');
+  const t5 = termSummary(DATA.t5, e, 'T5');
+  const o = overallSummary(y1, t4, t5);
+
+  $('cgpa').textContent = fmt2(o.cgpa);
+  $('cgpa-sub').textContent = y1.source === 'missing' ? 'Terms 4 and 5 only' : 'Year 1 + Terms 4 and 5';
+  $('stat-y1').textContent = fmt2(y1.avg);
+  $('stat-pgp2').textContent = fmt2(o.pgp2);
+  $('stat-t4').textContent = DATA.t4 ? fmt2(t4.avg) : 'Not on roster';
+  $('stat-t5').textContent = DATA.t5 ? fmt2(t5.avg) : 'Not on roster';
+
+  const pend = t4.pendingCredits + t5.pendingCredits;
+  const bits = [];
+  if (pend > 0) bits.push(pend + (pend === 1 ? ' credit' : ' credits') + ' not out yet');
+  if (y1.source === 'missing') bits.push('Year 1 not entered');
+  $('pending').textContent = bits.join(' · ');
+  show('pending', bits.length > 0);
+
+  $('t4-meta').textContent = termMeta(DATA.t4, t4, 'T4');
+  $('t5-meta').textContent = termMeta(DATA.t5, t5, 'T5');
+  $('y1-meta').textContent = y1.source === 'transcript' ? 'From transcript · ' + fmt2(y1.avg)
+    : y1.source === 'manual' ? 'Entered by you · ' + fmt2(y1.avg) : 'Not entered';
+}
+
+function termMeta(courses, s, termKey) {
+  if (!courses) return 'Not on roster';
+  const graded = courses.filter(function (c) { return !c.workshop && c.credits !== null; });
+  const entered = graded.filter(function (c) { const v = DATA.entries[termKey + '|' + c.base]; return v && typeof v.v === 'number'; }).length;
+  return entered + ' of ' + graded.length + ' entered · ' + fmt2(s.avg);
+}
+
+function renderTerm(termKey) {
+  const courses = DATA[termKey.toLowerCase()];
+  const list = $(termKey.toLowerCase() + '-list');
+  list.innerHTML = '';
+  if (!courses) { list.appendChild(el('p', 'note', "You're not on this term's Course Matrix.")); return; }
+  if (!courses.length) { list.appendChild(el('p', 'note', 'No courses listed for you this term.')); return; }
+
+  courses.forEach(function (c) {
+    const key = termKey + '|' + c.base;
+    const wrap = el('div');
+    const row = el('div', 'row');
+    const info = el('div', 'info');
+    info.appendChild(el('div', 'code', c.base + (c.credits !== null ? ' · ' + c.credits + ' cr' : '')));
+    info.appendChild(el('div', 'name', c.name || c.code));
+    row.appendChild(info);
+
+    if (c.workshop || c.credits === null) {
+      row.classList.add('off');
+      row.appendChild(el('span', 'tag', c.workshop ? 'Workshop · not counted' : 'Credits unknown · not counted'));
+      wrap.appendChild(row);
+      list.appendChild(wrap);
+      return;
+    }
+
+    const cur = DATA.entries[key];
+    const input = el('input', 'gi');
+    input.inputMode = 'decimal';
+    input.autocomplete = 'off';
+    input.placeholder = '—';
+    input.setAttribute('aria-label', c.base + ' grade point');
+    input.value = cur && typeof cur.v === 'number' ? String(cur.v) : '';
+    const btn = el('button', 'no', 'Not out');
+    btn.type = 'button';
+    const status = el('span', 'status');
+    const hint = el('div', 'hint hidden');
+
+    function setNotOutLook(on) { btn.classList.toggle('on', on); }
+    setNotOutLook(!(cur && typeof cur.v === 'number'));
+
+    input.addEventListener('input', function () {
+      const chk = checkGrade(input.value);
+      if (!chk.ok) {
+        input.classList.add('bad');
+        hint.textContent = HINTS[chk.error];
+        hint.classList.remove('hidden');
+        status.textContent = '';
+        clearTimeout(timers[key]);
+        return;
+      }
+      input.classList.remove('bad');
+      hint.classList.add('hidden');
+      setNotOutLook(chk.value === 'notout');
+      queueSave(key, { action: 'saveGrade', term: termKey, code: c.base, value: chk.value }, chk.value, status);
+    });
+    btn.addEventListener('click', function () {
+      input.value = '';
+      input.classList.remove('bad');
+      hint.classList.add('hidden');
+      setNotOutLook(true);
+      queueSave(key, { action: 'saveGrade', term: termKey, code: c.base, value: 'notout' }, 'notout', status);
+    });
+
+    row.appendChild(input);
+    row.appendChild(btn);
+    row.appendChild(status);
+    wrap.appendChild(row);
+    wrap.appendChild(hint);
+    list.appendChild(wrap);
+  });
+}
+
+function renderYear1() {
+  const y = DATA.year1 || { found: false };
+  const box = $('y1-transcript');
+  box.innerHTML = '';
+  show('y1-manual', !y.found);
+  if (y.found) {
+    (y.courses || []).forEach(function (c) {
+      const r = el('div', 'y1-row');
+      r.appendChild(el('span', '', c.n + ' · ' + c.c + ' cr'));
+      r.appendChild(el('span', 'gp', c.gp === null ? c.g + ' · not counted' : c.gp.toFixed(3) + ' · ' + c.g));
+      box.appendChild(r);
+    });
+    return;
+  }
+  $('y1-card').open = true;
+  const m = DATA.entries.Y1MANUAL && DATA.entries.Y1MANUAL.v;
+  $('y1-avg').value = m ? String(m.avg) : '';
+  $('y1-cr').value = m ? String(m.credits) : '';
+}
+
+function onYear1Input() {
+  const a = $('y1-avg').value.trim(), c = $('y1-cr').value.trim();
+  const hint = $('y1-hint');
+  if (a === '' && c === '') { hint.textContent = ''; queueSave('Y1MANUAL', { action: 'saveYear1Manual', average: '', credits: '' }, null, $('y1-status')); return; }
+  const g = checkGrade(a);
+  if (a === '' || !g.ok || g.value === 'notout') { hint.textContent = HINTS.invalid_average; return; }
+  if (!/^\d{1,3}(\.[05])?$/.test(c) || Number(c) <= 0 || Number(c) > 120) { hint.textContent = c === '' ? '' : HINTS.invalid_credits; return; }
+  hint.textContent = '';
+  queueSave('Y1MANUAL', { action: 'saveYear1Manual', average: a, credits: c }, { avg: g.value, credits: Number(c) }, $('y1-status'));
+}
+
+function renderAll() {
+  $('who-name').textContent = DATA.name || '';
+  $('who-roll').textContent = DATA.roll || '';
+  renderTerm('T5');
+  renderTerm('T4');
+  renderYear1();
+  renderSummary();
+  show('loading', false); show('gate', false); show('app', true);
+}
+
+// ─── SAVING ─────────────────────────────────────────────────────
+// The value shows in the totals at once; the save follows after a short
+// pause. Every save carries the time it was made, so a slow request can
+// never overwrite a newer one on the server.
+function queueSave(key, payload, localValue, statusEl) {
+  const at = Date.now();
+  DATA.entries[key] = { v: localValue, at: at };
+  renderSummary();
+  statusEl.textContent = '…';
+  statusEl.classList.remove('err');
+  clearTimeout(timers[key]);
+  retries[key] = 0;
+  timers[key] = setTimeout(function () { sendSave(key, Object.assign({ at: at }, payload), statusEl); }, SAVE_DELAY_MS);
+}
+
+async function sendSave(key, payload, statusEl) {
+  try {
+    const r = await postAction(payload);
+    if (DATA.entries[key] && DATA.entries[key].at !== payload.at) return; // a newer change is on its way
+    if (r && r.success) { statusEl.textContent = '✓'; writeCache(); return; }
+    if (r && (r.error === 'invalid_token' || r.error === 'missing_auth')) { gate('login'); return; }
+    if (r && HINTS[r.error]) { statusEl.textContent = '!'; statusEl.classList.add('err'); return; }
+    throw new Error(r && r.error ? r.error : 'save_failed');
+  } catch (e) {
+    if (DATA.entries[key] && DATA.entries[key].at !== payload.at) return;
+    statusEl.textContent = 'Not saved';
+    statusEl.classList.add('err');
+    if ((retries[key] = (retries[key] || 0) + 1) <= MAX_RETRIES) {
+      timers[key] = setTimeout(function () { sendSave(key, payload, statusEl); }, RETRY_DELAY_MS);
+    }
+  }
+}
+
+// ─── START ──────────────────────────────────────────────────────
+async function load() {
+  if (GRADES_WEBAPP_URL.indexOf('PASTE_') === 0) { gate('setup'); return; }
+  EMAIL = readLS(LS_LAST_USER);
+  TOKEN = EMAIL ? readLS(LS_TOKEN_PREFIX + EMAIL) : null;
+  if (!EMAIL || !TOKEN) { gate('login'); return; }
+
+  let fromCache = false;
+  try {
+    const c = JSON.parse(readLS(CACHE_PREFIX + EMAIL) || 'null');
+    if (c && c.entries) { DATA = c; renderAll(); fromCache = true; }
+  } catch (e) {}
+
+  try {
+    const r = await postAction({ action: 'getMyGrades' });
+    if (r.success) { DATA = r; if (!DATA.entries) DATA.entries = {}; writeCache(); renderAll(); return; }
+    if (r.error === 'invalid_token' || r.error === 'missing_auth') { gate('login'); return; }
+    if (r.error === 'not_on_roster') { gate('roster'); return; }
+    if (!fromCache) gate('unreachable');
+  } catch (e) {
+    if (!fromCache) gate('unreachable');
+  }
+}
+
+$('gate-retry').addEventListener('click', function () { show('gate', false); show('loading', true); load(); });
+$('y1-avg').addEventListener('input', onYear1Input);
+$('y1-cr').addEventListener('input', onYear1Input);
+load();
+</script>
+</body>
+</html>
